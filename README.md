@@ -1,219 +1,248 @@
-# DoctorOnCall — Online doctor appointments
+# DoctorOnCall — Online Doctor Appointment & Clinic Management Platform
 
-**A full-stack web app where patients book visits, doctors manage schedules and prescriptions, and admins oversee the system — all in one place.**
-
-[![Watch on YouTube](https://img.shields.io/badge/Watch_on-YouTube-red?logo=youtube)](https://youtu.be/L6cgb7I-Ap4)
-[![Live demo — Netlify](https://img.shields.io/badge/Live_demo-Netlify-00C7B7?logo=netlify)](https://dental-doctor-ujjal.netlify.app/)
+**A full-stack web application where patients book visits, doctors manage schedules and prescriptions, and admins oversee clinic operations — all in one place.**
 
 ---
 
-## In plain English: what is this?
+## Table of Contents
 
-This project is like a **small clinic website**:
-
-- **Patients** can browse doctors, book a time that works for them, pay attention to confirmations, track an appointment with a **tracking ID**, and see prescriptions and invoices in their own area.
-- **Doctors** can see who booked them, manage their **available hours**, write **prescriptions**, and keep their **profile** up to date.
-- **Admins** get an overview: doctors, patients, appointments, reviews, and more (including optional **read-only “demo” admin** accounts for safe showcases).
-
-You do **not** need to be a developer to **use** the live site. The instructions below are for people who want to **run or customize** the project on their computer.
-
----
-
-## What you get (features)
-
-| For… | What they can do |
-|------|------------------|
-| **Visitors** | Home, about, services, blog, contact, search and filter doctors, book appointments. |
-| **Patients** | Sign up / sign in, dashboard, favourites, appointments, invoices, prescriptions, **track appointment** with ID. |
-| **Doctors** | Sign up (with email verification), dashboard, appointments, patients, schedule, prescriptions, reviews, blogs, invoices, profile settings. |
-| **Admins** | Separate admin area: dashboard stats, manage appointments, doctors, patients, specialties, reviews, transactions. **Demo admins** (`isDemo` in database) can view everything but **cannot** change data (enforced by the API). |
-
-**Other useful pieces**
-
-- Email-related flows (e.g. resets, notifications) when you configure Gmail app password.
-- **Cloudinary** for profile and content images.
-- Modern UI (React + Ant Design) and a structured API (Node + Express + TypeScript + Prisma).
+- [Project Overview](#project-overview)
+- [Features and Functionality](#features-and-functionality)
+- [Technologies Used](#technologies-used)
+- [Application Architecture](#application-architecture)
+- [Setup and Installation Instructions](#setup-and-installation-instructions)
+- [Instructions to Run the Application](#instructions-to-run-the-application)
+- [Screenshots and Demonstration](#screenshots-and-demonstration)
+- [AI Development Experience (Code0)](#ai-development-experience-code0)
+- [Troubleshooting](#troubleshooting)
+- [Contributing](#contributing)
 
 ---
 
-## Tech stack (short)
+## Project Overview
 
-| Layer | Tools |
-|-------|--------|
-| **Website (frontend)** | React, Redux Toolkit, Ant Design, React Router, Axios |
-| **API (backend)** | Node.js, Express, TypeScript |
-| **Database** | **PostgreSQL** (this project is set up to use **[Supabase](https://supabase.com/)** — hosted Postgres with a friendly dashboard) |
-| **ORM** | Prisma |
+**DoctorOnCall** is a clinic and appointment management platform designed to streamline healthcare scheduling and patient-doctor interactions:
 
----
-
-## Before you start (what to install)
-
-1. **[Node.js](https://nodejs.org/)** (LTS version is best) — includes `npm`.
-2. A **Supabase** account (free tier is fine) **or** any other PostgreSQL database.
-3. Optional but recommended for full features: **Google** account (app password for mail), **Cloudinary** account (images).
-
-You do **not** have to install Prisma or TypeScript globally — the steps below use `npx`.
+- **Patients** can search and filter doctors by specialty, book available time slots, track appointment status using a unique **tracking ID**, and view prescriptions and invoices.
+- **Doctors** can manage their profile and clinic details, configure available **time slots**, review upcoming appointments, write **prescriptions**, publish health blogs, and respond to patient reviews.
+- **Admins** have system-wide visibility across doctors, patients, appointments, reviews, and transactions, including support for **read-only demo admin** accounts (`isDemo = true`) for safe showcases.
 
 ---
 
-## Project layout
+## Features and Functionality
 
+| Role | Capabilities |
+|------|--------------|
+| **Visitors** | Browse Home, About, Services, Blogs, and Contact pages; search and filter doctors; book appointments. |
+| **Patients** | Sign up / sign in, manage profile, save favourite doctors, view appointment history, download/print invoices and prescriptions, and **track appointments** by tracking ID. |
+| **Doctors** | Sign up with email verification, view dashboard analytics, manage appointments and patient records, configure **DoctorTimeSlot** schedules, issue prescriptions, manage reviews, and publish blog posts. |
+| **Admins** | Oversee platform statistics, manage appointments, doctors, patients, reviews, and transactions. Supports **Demo Admins** (`isDemo = true` in `Auth`) who can view all data while mutating API requests are blocked. |
+
+**Additional Capabilities**
+- **Email Notifications & Verification:** Account verification and password-reset flows powered by Nodemailer and Handlebars templates.
+- **Media Management:** Profile, clinic, and blog image uploads integrated with Cloudinary.
+- **Structured Logging & Validation:** Request validation with Zod and structured application logging with Winston.
+
+---
+
+## Technologies Used
+
+| Layer | Technologies |
+|-------|--------------|
+| **Frontend** | React 18, Redux Toolkit, React Router v6, Ant Design, React Bootstrap, Axios, React Hook Form, Recharts, Ant Design Charts, React-to-Print, SweetAlert, React Hot Toast |
+| **Backend** | Node.js (>= 20), Express, TypeScript, Zod, JSON Web Tokens (JWT), Bcrypt, Nodemailer, Handlebars, Winston |
+| **Database & ORM** | PostgreSQL (hosted on [Supabase](https://supabase.com/)), Prisma ORM |
+| **Media & Email** | Cloudinary, Gmail SMTP (App Password) |
+
+---
+
+## Application Architecture
+
+DoctorOnCall follows a **modular three-tier client–server architecture**:
+
+```mermaid
+flowchart LR
+    Client["React 18 + Redux Toolkit Frontend\n(Ant Design / React Router / Axios)"]
+    API["Express + TypeScript REST API\n(/api/v1/* modular routes, Zod, JWT)"]
+    Prisma["Prisma ORM"]
+    DB[("PostgreSQL\n(Supabase)")]
+    Ext["External Services\n(Cloudinary & Gmail SMTP)"]
+
+    Client -->|"HTTPS / JSON + JWT"| API
+    API --> Prisma
+    Prisma --> DB
+    API -->|"Image Upload / Email"| Ext
 ```
-Doctor-Appointment/          ← React app (run from here with npm start)
-├── api/                     ← Backend API (Express + Prisma)
-│   ├── .env.example         ← Copy to .env and fill in
-│   └── prisma/
-│       └── schema.prisma    ← Database models
-├── .env                     ← Frontend: API URL (see below)
-└── project_setup.txt        ← Short checklist (Supabase details are in this README)
+
+### Project Layout
+
+```text
+Doctor-Appointment/               # React frontend (run from root)
+├── public/                       # Static assets
+├── src/
+│   ├── components/               # UI modules (Home, Doctor, Booking, TrackAppointment, Admin, Shared, etc.)
+│   ├── redux/                    # Redux Toolkit store, slices, and API services
+│   ├── service/                  # API client helpers
+│   └── utils/                    # Frontend utilities
+├── .env                          # Frontend environment config (REACT_APP_API_BASE_URL)
+├── package.json                  # Frontend dependencies and scripts
+└── api/                          # Express + TypeScript backend
+    ├── prisma/
+    │   └── schema.prisma         # Database models (Auth, Patient, Doctor, Appointments, DoctorTimeSlot, Prescription, Reviews, Blogs, Favourites)
+    ├── src/
+    │   ├── app/
+    │   │   ├── modules/          # Feature modules (auth, appointment, doctor, doctorTimeSlot, patient, prescription, medicines, reviews, blog, contact, favourites)
+    │   │   └── routes/           # Central /api/v1 route registration
+    │   ├── config/               # Environment configuration
+    │   ├── errors/               # Custom ApiError and global error handler
+    │   ├── helpers/              # JWT, file upload, pagination, and email helpers
+    │   ├── app.ts                # Express app setup and middleware
+    │   └── server.ts             # Server entry point
+    ├── .env.example              # Backend environment template
+    └── package.json              # Backend dependencies and scripts
 ```
 
 ---
 
-## Setup guide (step by step)
+## Setup and Installation Instructions
 
-### 1. Clone the repository
+### Prerequisites
+
+1. **[Node.js](https://nodejs.org/)** (v20+ LTS recommended) with `npm`.
+2. A **PostgreSQL** database (e.g., a free **[Supabase](https://supabase.com/)** project).
+3. Optional (for full media and email features):
+   - A **[Cloudinary](https://cloudinary.com/)** account for image uploads.
+   - A **Google** account with a [Gmail App Password](https://support.google.com/accounts/answer/185833) for verification and notification emails.
+
+### 1. Clone the Repository
 
 ```bash
-git clone https://github.com/Ujjalzaman/Doctor-Appointment.git
-cd Doctor-Appointment
+git clone https://github.com/PREETOMKUMARSAHU/Doc_Appointment.git
+cd Doc_Appointment
 ```
 
-### 2. Create the database on Supabase
+### 2. Provision PostgreSQL on Supabase
 
-1. Go to [supabase.com](https://supabase.com/) and sign in.
-2. **New project** → choose organization, name, region, and a strong database password.
-3. Wait until the project is ready.
-4. Open **Project Settings** → **Database**.
-5. Under **Connection string**, choose **URI** (PostgreSQL).
-6. Copy the string. It looks like  
-   `postgresql://postgres.[ref]:[YOUR-PASSWORD]@aws-0-...pooler.supabase.com:6543/postgres`  
-   Replace `[YOUR-PASSWORD]` with the password you set for the project.
-7. For Prisma, use a connection string that works from your machine. Supabase often provides:
-   - **Session mode** (port `5432`) or **Transaction pooler** (port `6543`).  
-   If you see SSL errors, add **`?sslmode=require`** at the end of the URL (if not already there).
+1. Sign in to [supabase.com](https://supabase.com/) and create a **New Project**.
+2. Go to **Project Settings → Database → Connection string** and select **URI**.
+3. Copy the PostgreSQL connection string and replace `[YOUR-PASSWORD]` with your database password (append `?sslmode=require` if required by your environment).
 
-> **Tip:** Keep this URL secret — it is the key to your database.
-
-### 3. Configure the backend (`api/.env`)
+### 3. Configure and Install the Backend (`api/`)
 
 ```bash
 cd api
-cp .env.example .env   # On Windows: copy .env.example .env
+cp .env.example .env
 ```
 
-Edit **`api/.env`** and set at least:
+Update `api/.env` with your credentials:
 
-| Variable | What to put |
+| Variable | Description |
 |----------|-------------|
-| `DATABASE_URL` | Your Supabase PostgreSQL URI (from step 2). |
-| `PORT` | e.g. `5050` (default in many setups). |
-| `JWT_SCRET` / `JWT_EXPIRED_IN` | Strong secret and expiry (see `.env.example`). |
-| `BACKEND_LOCAL_URL` | Often `http://localhost:5050/api/v1/auth/` for local dev. |
-| `BACKEND_LIVE_URL` | Your deployed API URL + `/api/v1/auth/` when you host the API. |
-| `EMAIL_PASS` | Gmail [App Password](https://support.google.com/accounts/answer/185833) (for emails). |
-| `GMAIL_APP_EMAIL` / `ADMIN_EMAIL` | Addresses used by the app for sending mail. |
-| `CLOUND_NAME`, `API_KEY`, `API_SECRET` | From [Cloudinary](https://cloudinary.com/) dashboard. |
+| `DATABASE_URL` | PostgreSQL / Supabase connection URI |
+| `PORT` | Backend server port (e.g. `5050`) |
+| `NODE_ENV` | `development` or `production` |
+| `BACKEND_LOCAL_URL` | Local auth callback base URL (e.g. `http://localhost:5050/api/v1/auth/`) |
+| `BACKEND_LIVE_URL` | Production auth callback base URL |
+| `JWT_SCRET`, `JWT_EXPIRED_IN`, `JWT_REFRESH_SECRET`, `JWT_SCRET_SALT_ROUND` | JWT signing secrets, expiration (e.g. `30d`), and bcrypt salt rounds (`10`) |
+| `CLOUND_NAME`, `API_KEY`, `API_SECRET` | Cloudinary credentials for image uploads |
+| `EMAIL_PASS`, `GMAIL_APP_EMAIL`, `ADMIN_EMAIL` | Gmail App Password and sender/admin email addresses |
 
-Install dependencies and sync the database schema:
+Install backend dependencies and push the Prisma schema to your database:
 
 ```bash
 npm install
 npx prisma generate
+npx prisma db push
 ```
 
-Apply the schema to Supabase (pick **one** path that matches your workflow):
+*(If you are using Prisma migration history instead of `db push`, run `npx prisma migrate dev`.)*
 
-- **Fresh project / no migration history yet:**  
-  ```bash
-  npx prisma db push
-  ```
-- **If you use Prisma Migrate and have migration files:**  
-  ```bash
-  npx prisma migrate dev
-  ```
+### 4. Configure and Install the Frontend (Root)
 
-Start the API:
+Return to the project root and create or update `.env`:
 
 ```bash
-npm run dev
+cd ..
 ```
 
-Leave this terminal running. The API should listen on the port you set (e.g. **5050**).
-
-### 4. Configure the frontend (root `.env`)
-
-In the **project root** (not inside `api/`), create or edit **`.env`**:
+Add the backend API origin to `.env`:
 
 ```env
 REACT_APP_API_BASE_URL=http://localhost:5050
 ```
 
-Use your real API origin in production (no trailing slash required; the app adds `/api/v1` when needed).
-
-Install and run the website:
+Install frontend dependencies:
 
 ```bash
-cd ..          # back to Doctor-Appointment root
 npm install
-npm start
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
+---
 
-### 5. Admin login (important)
+## Instructions to Run the Application
 
-- Normal users sign up as **patient** or **doctor** from the app.
-- **Admin** users are **not** created from the sign-up form. You add them in the **`Auth`** table in the database with `role = admin` (and a hashed password consistent with how your app stores passwords), or use your own seed script.
-- For a **safe demo** for employers or clients, set **`isDemo = true`** on an admin row. That account can **browse** everything but **cannot** create, update, or delete data through the API.
+1. **Start the Backend API** (from `api/`):
 
-### 6. Common issues
+   ```bash
+   cd api
+   npm start
+   ```
 
-| Problem | What to try |
-|---------|-------------|
-| Frontend cannot reach API | Check `REACT_APP_API_BASE_URL`, CORS, and that the API is running. |
-| Database connection failed | Verify `DATABASE_URL`, password, `sslmode=require`, and Supabase project status. |
-| Prisma errors after pulling changes | Run `npx prisma generate` again; then `db push` or `migrate dev`. |
+   This runs `ts-node-dev` and starts the API on `http://localhost:5050` (or the `PORT` defined in `api/.env`).
+
+2. **Start the Frontend App** (in a new terminal, from the project root):
+
+   ```bash
+   npm start
+   ```
+
+   Open [http://localhost:3000](http://localhost:3000) in your browser.
+
+3. **Admin Access Note:**
+   - Patients and doctors register through the UI.
+   - Admin accounts are created directly in the `Auth` database table with `role = 'admin'`.
+   - Set `isDemo = true` on an admin row to enable a read-only demo admin account that can inspect dashboards without modifying database records.
 
 ---
 
-## Video walkthrough
 
-Older setup steps are also shown in this video (database provider may differ; **this README uses Supabase**):
+## AI Development Experience (Code0)
 
-[![YouTube](https://img.shields.io/badge/Watch_on-YouTube-red?logo=youtube)](https://youtu.be/L6cgb7I-Ap4)
+During the development and refinement of **DoctorOnCall**, **Code0** was used as an AI coding assistant to accelerate full-stack implementation, navigate a multi-module TypeScript/React codebase, and maintain consistency between the database schema, REST API, and frontend UI. Instead of manually boilerplate-coding repetitive CRUD layers or hunting across files for state mismatches, Code0 helped inspect existing patterns, propose targeted edits, and verify configuration details quickly.
+
+### Specific Tasks Where Code0 Was Used
+
+1. **Database Modeling & Prisma Schema Alignment (`api/prisma/schema.prisma`)**
+   - Used Code0 to review and extend relational models (`Auth`, `Patient`, `Doctor`, `Appointments`, `DoctorTimeSlot`, `Prescription`, `Reviews`, and `Favourites`) and ensure foreign keys, enums (`UserRole`, `Gender`), and fields like `isDemo` stayed aligned with backend services.
+
+2. **Modular REST API & Validation Scaffolding (`api/src/app/modules/*`)**
+   - Used Code0 to structure and update Express route handlers, service layers, Zod validation schemas, and centralized error handling (`api/src/app.ts` and `api/src/errors/apiError.ts`) across modules such as `appointment`, `doctorTimeSlot`, and `prescription`.
+
+3. **Role-Based Authentication & Demo Admin Safeguards**
+   - Used Code0 to trace JWT token generation, `bcrypt` password hashing, email verification flows, and read-only `isDemo` admin enforcement so demo accounts can safely browse admin dashboards without mutating production/demo data.
+
+4. **Frontend–Backend Integration & State Management (`src/redux/` & `src/components/`)**
+   - Used Code0 to connect React + Ant Design views (doctor search, appointment booking, tracking ID lookup, and dashboards) with Redux Toolkit API slices and verify environment variable wiring (`REACT_APP_API_BASE_URL`).
+
+5. **Documentation & Developer Onboarding (`README.md`)**
+   - Used Code0 to audit environment templates (`api/.env.example`), `package.json` scripts, and setup steps so the documentation accurately reflects the actual commands and configuration required to run the app.
 
 ---
 
-## Screenshots
+## Troubleshooting
 
-![DoctorOnCall overview](https://github.com/Ujjalzaman/Doctor-Appointment/assets/49386888/eeed56ce-3d9a-464d-91e5-588ea81ec5c0)
+| Problem | What to Check |
+|---------|---------------|
+| **Frontend cannot reach API** | Verify `REACT_APP_API_BASE_URL` in root `.env` matches the running backend port (default `http://localhost:5050`) and restart `npm start`. |
+| **Database connection failed** | Confirm `DATABASE_URL` in `api/.env` has the right password, `?sslmode=require` (if needed), and that the Supabase instance is active. |
+| **Prisma client errors** | Run `npx prisma generate` followed by `npx prisma db push` inside `api/`. |
+| **Email sending fails** | Ensure 2-Step Verification is enabled on your Google account and `EMAIL_PASS` is a valid Gmail App Password without spaces. |
 
 ---
 
 ## Contributing
 
-1. Fork the repo and clone your fork.  
-2. Create a branch: `git checkout -b your-feature-name`  
-3. Make changes, test with `npm start` (frontend) and `npm run dev` (API).  
-4. Commit and push, then open a **Pull Request** with a clear description.
-
----
-
-## Author & contact
-
-**Ujjal Zaman**
-
-- **Website / portfolio:** [ujjalzaman.com](https://ujjalzaman.com/)  
-- **Email:** [ujjalzaman@gmail.com](mailto:ujjalzaman@gmail.com)
-
-Have a product idea, a similar project, or want to collaborate? Reach out via the website or email — I’m happy to hear from you.
-
----
-
-## License & thanks
-
-This repository is shared for learning and portfolio use. If you ship a public product, review dependencies’ licenses and add your own license file if needed.
-
-Thank you for reading — and happy building.
+1. Fork the repository and clone your fork.
+2. Create a feature branch: `git checkout -b feature/your-feature-name`
+3. Test your changes locally (`npm start` in `api/` and `npm start` in root).
+4. Commit your changes and open a Pull Request.
